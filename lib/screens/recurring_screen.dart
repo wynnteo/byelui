@@ -183,7 +183,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
   TransactionScope _scope = TransactionScope.personal;
   String _currency = 'SGD';
   RecurrenceFrequency _frequency = RecurrenceFrequency.monthly;
-  DateTime _startDate = DateTime.now();
+  DateTime _startDate = DateUtils.dateOnly(DateTime.now());
   Category? _selectedCategory;
 
   final _tagController = TextEditingController();
@@ -206,7 +206,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
       _scope = r.scope;
       _currency = r.currency;
       _frequency = r.frequency;
-      _startDate = r.startDate;
+      _startDate = DateUtils.dateOnly(r.startDate);
       _selectedCategory = _dataService.getCategoryById(r.categoryId);
       _tags = List.from(r.tags);
       _paymentMethod = r.paymentMethod;
