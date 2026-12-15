@@ -18,6 +18,8 @@ import 'export_screen.dart';
 import 'backup_screen.dart';
 import 'credit_card_bills_screen.dart';
 import 'upcoming_bills_screen.dart';
+import 'tags_screen.dart';
+import 'payment_methods_screen.dart';
 import '../i18n/s.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -386,6 +388,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Icon(Icons.category_outlined, color: AppTheme.stampText),
                     const SizedBox(width: 10),
                     Expanded(child: Text(S.t.categories, style: AppTheme.bodyLarge)),
+                    Icon(Icons.chevron_right, color: AppTheme.textTertiary),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              GlassCard(
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TagsScreen())),
+                child: Row(
+                  children: [
+                    Icon(Icons.sell_outlined, color: AppTheme.stampText),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(S.isChinese ? '管理标签' : 'Manage tags', style: AppTheme.bodyLarge)),
+                    Icon(Icons.chevron_right, color: AppTheme.textTertiary),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              GlassCard(
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentMethodsScreen())),
+                child: Row(
+                  children: [
+                    Icon(Icons.tune, color: AppTheme.accentAmber),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(S.isChinese ? '付款方式' : 'Payment methods', style: AppTheme.bodyLarge)),
                     Icon(Icons.chevron_right, color: AppTheme.textTertiary),
                   ],
                 ),
