@@ -750,8 +750,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                       Text(S.t.quickCategories, style: AppTheme.bodySmall),
                       const SizedBox(height: 8),
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: 6,
+                        runSpacing: 6,
                         children: [
                           ...displayedCategories.map((category) {
                             final selected = category.id == _selectedCategory?.id;
@@ -763,7 +763,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                               }),
                               onLongPress: () => _manageCategory(category),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: selected
                                       ? category.color.withOpacity(0.2)
@@ -776,8 +776,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(category.icon, size: 16, color: category.color),
-                                    const SizedBox(width: 6),
+                                    Icon(category.icon, size: 14, color: category.color),
+                                    const SizedBox(width: 4),
                                     Text(
                                       category.displayName,
                                       style: AppTheme.bodySmall.copyWith(color: AppTheme.textPrimary),
@@ -786,11 +786,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                                     IconButton(
                                       visualDensity: VisualDensity.compact,
                                       padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints.tightFor(width: 20, height: 20),
+                                      constraints: const BoxConstraints.tightFor(width: 18, height: 18),
                                       tooltip: favourite ? S.t.unfavouriteCategory : S.t.favouriteCategory,
                                       icon: Icon(
                                         favourite ? Icons.star : Icons.star_border,
-                                        size: 15,
+                                        size: 14,
                                         color: favourite ? AppTheme.accentAmber : AppTheme.textTertiary,
                                       ),
                                       onPressed: () => _toggleFavoriteCategory(category),
