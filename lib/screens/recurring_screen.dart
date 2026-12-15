@@ -183,7 +183,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
   TransactionScope _scope = TransactionScope.personal;
   String _currency = 'SGD';
   RecurrenceFrequency _frequency = RecurrenceFrequency.monthly;
-  DateTime _startDate = DateTime.now();
+  DateTime _startDate = DateUtils.dateOnly(DateTime.now());
   Category? _selectedCategory;
 
   final _tagController = TextEditingController();
@@ -206,7 +206,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
       _scope = r.scope;
       _currency = r.currency;
       _frequency = r.frequency;
-      _startDate = r.startDate;
+      _startDate = DateUtils.dateOnly(r.startDate);
       _selectedCategory = _dataService.getCategoryById(r.categoryId);
       _tags = List.from(r.tags);
       _paymentMethod = r.paymentMethod;
@@ -296,6 +296,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
         description: _descriptionController.text.trim(),
         frequency: _frequency,
         startDate: _startDate,
+        nextDueDate: DateUtils.dateOnly(_startDate),
         tags: _tags,
         paymentMethod: _paymentMethod,
         clearPaymentMethod: _paymentMethod == null,
@@ -548,6 +549,51 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
                           }).toList(),
                         ),
                       ],
+                      const SizedBox(height: 16),
+
+                      // The selected start date is the first scheduled occurrence.
+                      Text(
+                        S.isChinese ? '开始日期 / 首次扣款日' : 'Start date / First occurrence',
+                        style: AppTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      GlassCard(
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: _startDate,
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime(2100),
+                            builder: (context, child) => Theme(
+                              data: Theme.of(context).copyWith(
+                                colorScheme: Theme.of(context).colorScheme.copyWith(
+                                  primary: AppTheme.primaryCoral,
+                                  surface: AppTheme.primaryCharcoal,
+                                  onSurface: AppTheme.textPrimary,
+                                ),
+                                dialogBackgroundColor: AppTheme.primaryCharcoal,
+                              ),
+                              child: child!,
+                            ),
+                          );
+                          if (picked != null) {
+                            setState(() => _startDate = DateUtils.dateOnly(picked));
+                          }
+                        },
+                        child: Row(
+                          children: [
+                            Icon(Icons.calendar_today_outlined, color: AppTheme.accentAmber),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                S.dateFull(_startDate),
+                                style: AppTheme.bodyLarge,
+                              ),
+                            ),
+                            Icon(Icons.edit_calendar_outlined, color: AppTheme.textSecondary),
+                          ],
+                        ),
+                      ),
                       const SizedBox(height: 16),
 
                       Text(S.t.frequency, style: AppTheme.bodySmall),
