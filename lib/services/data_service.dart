@@ -61,6 +61,7 @@ class DataService {
 
     _isInitialized = true;
     await _initializeDefaultCategories();
+    await _migrateOptionalExpenseCategories();
     await generateDueRecurringTransactions();
   }
 
@@ -178,6 +179,18 @@ class DataService {
     }
     for (final c in Category.defaultIncomeCategories()) {
       await _categoriesBoxSafe.put(c.id, c);
+    }
+  }
+
+  /// Older versions marked Health, Education and Entertainment as locked
+  /// defaults. Keep existing records (and their transaction references), but
+  /// make them ordinary removable categories after this migration.
+  Future<void> _migrateOptionalExpenseCategories() async {
+    for (final id in ['exp_health', 'exp_education', 'exp_entertainment']) {
+      final category = _categoriesBoxSafe.get(id);
+      if (category != null && category.isDefault) {
+        await _categoriesBoxSafe.put(id, category.copyWith(isDefault: false));
+      }
     }
   }
 
