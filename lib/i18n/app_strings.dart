@@ -400,4 +400,11 @@ abstract class AppStrings {
 
   String billReminderNotification(String type, int days);
   String get moreOptions;
+  String get quickCategories;
+  String get showLess;
+  String get saveAndAddAnother;
+  String approxInBaseCurrency(String currency, String amount);
+  String get descriptionSuggestions;
+  String get favouriteCategory;
+  String get unfavouriteCategory;
 }
