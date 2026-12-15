@@ -23,6 +23,7 @@ class _PaymentCardsScreenState extends State<PaymentCardsScreen> {
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppTheme.primaryCharcoal,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -267,15 +268,19 @@ class _PaymentCardEditorSheetState extends State<_PaymentCardEditorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
+    final media = MediaQuery.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 20,
+          bottom: media.viewInsets.bottom + media.padding.bottom + 20,
+        ),
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.existing != null ? S.t.editPaymentCard : S.t.addPaymentCard, style: AppTheme.headingSmall),
@@ -291,13 +296,13 @@ class _PaymentCardEditorSheetState extends State<_PaymentCardEditorSheet> {
 
             Text(S.t.icon, style: AppTheme.bodySmall),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
               children: PaymentCard.selectableIconNames.map((name) {
                 final tmp = PaymentCard(id: '', name: '', iconName: name, colorValue: _colorValue, createdAt: DateTime.now());
                 final selected = name == _iconName;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: GestureDetector(
+                return GestureDetector(
                     onTap: () => setState(() => _iconName = name),
                     child: Container(
                       width: 40,
@@ -310,20 +315,19 @@ class _PaymentCardEditorSheetState extends State<_PaymentCardEditorSheet> {
                       alignment: Alignment.center,
                       child: Icon(tmp.icon, color: selected ? Color(_colorValue) : AppTheme.textSecondary, size: 18),
                     ),
-                  ),
-                );
+                  );
               }).toList(),
             ),
             const SizedBox(height: 16),
 
             Text(S.t.color, style: AppTheme.bodySmall),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
               children: kCategoryColorOptions.map((c) {
                 final selected = c.value == _colorValue;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: GestureDetector(
+                return GestureDetector(
                     onTap: () => setState(() => _colorValue = c.value),
                     child: Container(
                       width: 28,
@@ -334,8 +338,7 @@ class _PaymentCardEditorSheetState extends State<_PaymentCardEditorSheet> {
                         border: selected ? Border.all(color: Colors.white, width: 2) : null,
                       ),
                     ),
-                  ),
-                );
+                  );
               }).toList(),
             ),
             const SizedBox(height: 24),
