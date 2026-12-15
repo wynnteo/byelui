@@ -4,17 +4,7 @@ import '../services/data_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_card.dart';
 import '../i18n/s.dart';
-
-const List<Color> _cardColorChoices = [
-  AppTheme.primaryCoral,
-  AppTheme.accentAmber,
-  Color(0xFF3B82F6),
-  Color(0xFF10B981),
-  Color(0xFF8B5CF6),
-  Color(0xFFEC4899),
-  Color(0xFF06B6D4),
-  Color(0xFF64748B),
-];
+import '../widgets/category_picker_dialog.dart' show kCategoryColorOptions;
 
 /// Simple management screen for named payment cards (e.g. "Trust Card",
 /// "Mari Card") that can be picked on transactions and seen broken down
@@ -251,7 +241,7 @@ class _PaymentCardEditorSheetState extends State<_PaymentCardEditorSheet> {
     final e = widget.existing;
     _nameController = TextEditingController(text: e?.name ?? '');
     _iconName = e?.iconName ?? PaymentCard.selectableIconNames.first;
-    _colorValue = e?.colorValue ?? _cardColorChoices.first.value;
+    _colorValue = e?.colorValue ?? kCategoryColorOptions.first.value;
   }
 
   @override
@@ -329,7 +319,7 @@ class _PaymentCardEditorSheetState extends State<_PaymentCardEditorSheet> {
             Text(S.t.color, style: AppTheme.bodySmall),
             const SizedBox(height: 8),
             Row(
-              children: _cardColorChoices.map((c) {
+              children: kCategoryColorOptions.map((c) {
                 final selected = c.value == _colorValue;
                 return Padding(
                   padding: const EdgeInsets.only(right: 10),
