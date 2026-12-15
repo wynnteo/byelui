@@ -572,15 +572,82 @@ class DataService {
     return matches.toList();
   }
 
-  /// All distinct tags currently used across transactions, plus known keyword tags.
+  /// All distinct tags currently used by transactions or recurring rules,
+  /// plus tags referenced by automatic description suggestions.
   List<String> getAllTags() {
     final tags = <String>{};
     for (final t in _transactionsBoxSafe.values) {
       tags.addAll(t.tags);
     }
+    for (final rule in _recurringBoxSafe.values) {
+      tags.addAll(rule.tags);
+    }
     tags.addAll(_tagKeywords.values);
     final list = tags.toList()..sort();
     return list;
+  }
+
+  /// Renames a tag everywhere it is used. If the new name already exists,
+  /// matching tags are merged without creating duplicates.
+  Future<void> renameTag(String oldTag, String newTag) async {
+    final normalized = newTag.trim();
+    if (normalized.isEmpty || oldTag == normalized) return;
+    final oldKey = oldTag.toLowerCase();
+
+    List<String> renamed(List<String> source) {
+      final result = <String>[];
+      final seen = <String>{};
+      for (final value in source) {
+        final next = value.toLowerCase() == oldKey ? normalized : value;
+        if (seen.add(next.toLowerCase())) result.add(next);
+      }
+      return result;
+    }
+
+    for (final transaction in _transactionsBoxSafe.values.toList()) {
+      if (!transaction.tags.any((tag) => tag.toLowerCase() == oldKey)) continue;
+      await _transactionsBoxSafe.put(
+        transaction.id,
+        transaction.copyWith(tags: renamed(transaction.tags), updatedAt: DateTime.now()),
+      );
+    }
+    for (final rule in _recurringBoxSafe.values.toList()) {
+      if (!rule.tags.any((tag) => tag.toLowerCase() == oldKey)) continue;
+      await _recurringBoxSafe.put(rule.id, rule.copyWith(tags: renamed(rule.tags)));
+    }
+
+    final keywords = Map<String, String>.from(_tagKeywords);
+    var changed = false;
+    keywords.updateAll((_, value) {
+      if (value.toLowerCase() == oldKey) {
+        changed = true;
+        return normalized;
+      }
+      return value;
+    });
+    if (changed) await _settingsBoxSafe.put('tagKeywords', keywords);
+  }
+
+  /// Removes a tag from all transactions, recurring rules and auto-tag rules.
+  Future<void> deleteTag(String tag) async {
+    final key = tag.toLowerCase();
+    for (final transaction in _transactionsBoxSafe.values.toList()) {
+      if (!transaction.tags.any((value) => value.toLowerCase() == key)) continue;
+      final remaining = transaction.tags.where((value) => value.toLowerCase() != key).toList();
+      await _transactionsBoxSafe.put(
+        transaction.id,
+        transaction.copyWith(tags: remaining, updatedAt: DateTime.now()),
+      );
+    }
+    for (final rule in _recurringBoxSafe.values.toList()) {
+      if (!rule.tags.any((value) => value.toLowerCase() == key)) continue;
+      final remaining = rule.tags.where((value) => value.toLowerCase() != key).toList();
+      await _recurringBoxSafe.put(rule.id, rule.copyWith(tags: remaining));
+    }
+
+    final keywords = Map<String, String>.from(_tagKeywords)
+      ..removeWhere((_, value) => value.toLowerCase() == key);
+    await _settingsBoxSafe.put('tagKeywords', keywords);
   }
 
   /// Total expense per tag for a date range, converted to base currency.
@@ -829,7 +896,15 @@ class DataService {
     await _paymentCardsBoxSafe.delete(id);
   }
 
-  String paymentMethodLabel(PaymentMethod method) {
+  Map<String, String> get _paymentMethodLabels {
+    final stored = _settingsBoxSafe.get('paymentMethodLabels');
+    if (stored is Map) {
+      return stored.map((key, value) => MapEntry(key.toString(), value.toString()));
+    }
+    return {};
+  }
+
+  String paymentMethodDefaultLabel(PaymentMethod method) {
     switch (method) {
       case PaymentMethod.cash:
         return S.t.cash;
@@ -842,6 +917,28 @@ class DataService {
       case PaymentMethod.other:
         return S.t.other;
     }
+  }
+
+  String paymentMethodLabel(PaymentMethod method) {
+    final custom = _paymentMethodLabels[method.name]?.trim();
+    return custom == null || custom.isEmpty ? paymentMethodDefaultLabel(method) : custom;
+  }
+
+  Future<void> setPaymentMethodLabel(PaymentMethod method, String label) async {
+    final normalized = label.trim();
+    if (normalized.isEmpty) return;
+    final labels = Map<String, String>.from(_paymentMethodLabels);
+    if (normalized == paymentMethodDefaultLabel(method)) {
+      labels.remove(method.name);
+    } else {
+      labels[method.name] = normalized;
+    }
+    await _settingsBoxSafe.put('paymentMethodLabels', labels);
+  }
+
+  Future<void> resetPaymentMethodLabel(PaymentMethod method) async {
+    final labels = Map<String, String>.from(_paymentMethodLabels)..remove(method.name);
+    await _settingsBoxSafe.put('paymentMethodLabels', labels);
   }
 
   /// Expense breakdown by "where did the money go from" — named payment
@@ -1018,6 +1115,7 @@ class DataService {
       'settings': {
         'baseCurrency': baseCurrency,
         'tagKeywords': _tagKeywords,
+        'paymentMethodLabels': _paymentMethodLabels,
       },
     };
   }
@@ -1060,6 +1158,7 @@ class DataService {
     final budgets = <String, Budget>{};
     String? newBaseCurrency;
     Map<String, String>? newTagKeywords;
+    Map<String, String>? newPaymentMethodLabels;
     final importedStatements = <CreditCardStatement>[];
 
     try {
@@ -1166,6 +1265,11 @@ class DataService {
           (settings['tagKeywords'] as Map).map((k, v) => MapEntry(k.toString(), v.toString())),
         );
       }
+      if (settings['paymentMethodLabels'] is Map) {
+        newPaymentMethodLabels = Map<String, String>.from(
+          (settings['paymentMethodLabels'] as Map).map((k, v) => MapEntry(k.toString(), v.toString())),
+        );
+      }
     } catch (e) {
       throw FormatException(S.t.backupDamaged(e));
     }
@@ -1178,6 +1282,7 @@ class DataService {
     final oldCards = _paymentCardsBoxSafe.toMap();
     final oldBaseCurrency = baseCurrency;
     final oldTagKeywords = _settingsBoxSafe.get('tagKeywords');
+    final oldPaymentMethodLabels = _settingsBoxSafe.get('paymentMethodLabels');
     final oldStatements = _settingsBoxSafe.get(_statementKey);
 
     try {
@@ -1197,6 +1302,9 @@ class DataService {
           importedStatements.map((s) => s.toJson()).toList());
       if (newBaseCurrency != null) baseCurrency = newBaseCurrency;
       if (newTagKeywords != null) await _settingsBoxSafe.put('tagKeywords', newTagKeywords);
+      if (newPaymentMethodLabels != null) {
+        await _settingsBoxSafe.put('paymentMethodLabels', newPaymentMethodLabels);
+      }
     } catch (_) {
       await _transactionsBoxSafe.clear();
       await _categoriesBoxSafe.clear();
@@ -1218,6 +1326,11 @@ class DataService {
         await _settingsBoxSafe.put('tagKeywords', oldTagKeywords);
       } else {
         await _settingsBoxSafe.delete('tagKeywords');
+      }
+      if (oldPaymentMethodLabels != null) {
+        await _settingsBoxSafe.put('paymentMethodLabels', oldPaymentMethodLabels);
+      } else {
+        await _settingsBoxSafe.delete('paymentMethodLabels');
       }
       rethrow;
     }
