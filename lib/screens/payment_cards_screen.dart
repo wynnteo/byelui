@@ -358,6 +358,7 @@ class _PaymentCardEditorSheetState extends State<_PaymentCardEditorSheet> {
               ),
             ),
           ],
+          ),
         ),
       ),
     );
