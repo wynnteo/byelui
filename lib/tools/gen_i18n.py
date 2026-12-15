@@ -1,6 +1,6 @@
 """Regenerates lib/i18n/{app_strings,strings_en,strings_zh}.dart from tools/i18n_table.py.
-Run from the project root:  python3 tools/gen_i18n.py
-To add or change a string, edit tools/i18n_table.py (one line per string: key, English, Chinese, params)."""
+Run from the project root:  python3 lib/tools/gen_i18n.py
+To add or change a string, edit lib/tools/i18n_table.py (one line per string: key, English, Chinese, params)."""
 import sys, re, pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
