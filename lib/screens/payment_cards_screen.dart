@@ -215,7 +215,6 @@ class _PaymentCardsScreenState extends State<PaymentCardsScreen> {
               ),
             ],
           ),
-          ),
         ),
       ),
     );
