@@ -2,7 +2,7 @@ name: byelui
 description: A daily expense tracker for you and your family
 publish_to: 'none'
 
-version: 1.0.1+2
+version: 1.0.1+3
 
 environment:
   sdk: ^3.8.1
