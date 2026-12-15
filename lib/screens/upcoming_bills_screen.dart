@@ -76,71 +76,72 @@ class _UpcomingBillsScreenState extends State<UpcomingBillsScreen> {
         backgroundColor: AppTheme.primaryCharcoal,
       ),
       body: SafeArea(
+        top: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
-          ScopeToggle(value: _scope, onChanged: (value) => setState(() => _scope = value)),
-          const SizedBox(height: 16),
-          Text(S.t.scheduledExpensesOnly, style: AppTheme.bodySmall),
-          const SizedBox(height: 8),
-          Text(
-            S.t.upcomingExplainer,
-            style: AppTheme.caption,
-          ),
-          const SizedBox(height: 16),
-          if (items.isEmpty)
-            GlassCard(
-              child: Text(
-                S.t.noUpcomingRecurring,
-                style: AppTheme.bodyMedium,
-              ),
+            ScopeToggle(value: _scope, onChanged: (value) => setState(() => _scope = value)),
+            const SizedBox(height: 16),
+            Text(S.t.scheduledExpensesOnly, style: AppTheme.bodySmall),
+            const SizedBox(height: 8),
+            Text(
+              S.t.upcomingExplainer,
+              style: AppTheme.caption,
             ),
-          ...items.map((item) {
-            final rule = item.rule;
-            final date = item.dueDate;
-            final category = _data.getCategoryById(rule.categoryId);
-            final formattedDate = S.billingDate(date);
-            final card = rule.paymentCardId == null
-                ? null
-                : _data.getPaymentCardById(rule.paymentCardId!);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: GlassCard(
-                onTap: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => RecurringFormScreen(existing: rule)),
-                  );
-                  if (mounted) setState(() {});
-                },
-                child: Row(
-                  children: [
-                    Icon(Icons.event_outlined, color: AppTheme.accentAmber),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(rule.description, style: AppTheme.bodyMedium),
-                          Text(
-                            '$formattedDate · ${rule.scope == TransactionScope.personal ? S.t.personal : S.t.family}'
-                            '${category == null ? '' : ' · ${category.displayName}'}',
-                            style: AppTheme.caption,
-                          ),
-                          if (card != null) Text(card.name, style: AppTheme.caption),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      '${rule.currency} ${rule.amount.toStringAsFixed(2)}',
-                      style: AppTheme.bodyMedium,
-                    ),
-                  ],
+            const SizedBox(height: 16),
+            if (items.isEmpty)
+              GlassCard(
+                child: Text(
+                  S.t.noUpcomingRecurring,
+                  style: AppTheme.bodyMedium,
                 ),
               ),
-            );
-          }),
-          ],
+            ...items.map((item) {
+              final rule = item.rule;
+              final date = item.dueDate;
+              final category = _data.getCategoryById(rule.categoryId);
+              final formattedDate = S.billingDate(date);
+              final card = rule.paymentCardId == null
+                  ? null
+                  : _data.getPaymentCardById(rule.paymentCardId!);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: GlassCard(
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => RecurringFormScreen(existing: rule)),
+                    );
+                    if (mounted) setState(() {});
+                  },
+                  child: Row(
+                    children: [
+                      Icon(Icons.event_outlined, color: AppTheme.accentAmber),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(rule.description, style: AppTheme.bodyMedium),
+                            Text(
+                              '$formattedDate · ${rule.scope == TransactionScope.personal ? S.t.personal : S.t.family}'
+                              '${category == null ? '' : ' · ${category.displayName}'}',
+                              style: AppTheme.caption,
+                            ),
+                            if (card != null) Text(card.name, style: AppTheme.caption),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        '${rule.currency} ${rule.amount.toStringAsFixed(2)}',
+                        style: AppTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+            ],
         ),
       ),
     );
