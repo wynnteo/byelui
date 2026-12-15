@@ -5,7 +5,7 @@ import sys, re, pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from i18n_table import T
-OUT = HERE.parent / 'lib' / 'i18n'
+OUT = HERE.parent / 'i18n'
 
 def dq(s):
     return '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n') + '"'
