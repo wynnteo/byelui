@@ -75,9 +75,10 @@ class _UpcomingBillsScreenState extends State<UpcomingBillsScreen> {
         title: Text(S.t.upcomingBills),
         backgroundColor: AppTheme.primaryCharcoal,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          children: [
           ScopeToggle(value: _scope, onChanged: (value) => setState(() => _scope = value)),
           const SizedBox(height: 16),
           Text(S.t.scheduledExpensesOnly, style: AppTheme.bodySmall),
@@ -139,7 +140,8 @@ class _UpcomingBillsScreenState extends State<UpcomingBillsScreen> {
               ),
             );
           }),
-        ],
+          ],
+        ),
       ),
     );
   }
