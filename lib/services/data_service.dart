@@ -121,6 +121,23 @@ class DataService {
   String? getSelectedLanguage() => _settingsBoxSafe.get('language');
   void setSelectedLanguage(String code) => _settingsBoxSafe.put('language', code);
 
+  /// User-pinned categories for the quick transaction form.
+  List<String> get favoriteCategoryIds =>
+      (_settingsBoxSafe.get('favoriteCategoryIds') as List? ?? [])
+          .map((value) => value.toString()).toList();
+
+  bool isFavoriteCategory(String categoryId) => favoriteCategoryIds.contains(categoryId);
+
+  Future<void> toggleFavoriteCategory(String categoryId) async {
+    final favorites = favoriteCategoryIds;
+    if (favorites.contains(categoryId)) {
+      favorites.remove(categoryId);
+    } else {
+      favorites.add(categoryId);
+    }
+    await _settingsBoxSafe.put('favoriteCategoryIds', favorites);
+  }
+
   /// Ad-free flag — flip when a premium purchase is later wired up.
   bool get isPremium => _settingsBoxSafe.get('isPremium', defaultValue: false);
   set isPremium(bool value) => _settingsBoxSafe.put('isPremium', value);
@@ -1116,6 +1133,7 @@ class DataService {
         'baseCurrency': baseCurrency,
         'tagKeywords': _tagKeywords,
         'paymentMethodLabels': _paymentMethodLabels,
+        'favoriteCategoryIds': favoriteCategoryIds,
       },
     };
   }
@@ -1159,6 +1177,7 @@ class DataService {
     String? newBaseCurrency;
     Map<String, String>? newTagKeywords;
     Map<String, String>? newPaymentMethodLabels;
+    List<String>? newFavoriteCategoryIds;
     final importedStatements = <CreditCardStatement>[];
 
     try {
@@ -1270,6 +1289,10 @@ class DataService {
           (settings['paymentMethodLabels'] as Map).map((k, v) => MapEntry(k.toString(), v.toString())),
         );
       }
+      if (settings['favoriteCategoryIds'] is List) {
+        newFavoriteCategoryIds = (settings['favoriteCategoryIds'] as List)
+            .map((value) => value.toString()).toList();
+      }
     } catch (e) {
       throw FormatException(S.t.backupDamaged(e));
     }
@@ -1283,6 +1306,7 @@ class DataService {
     final oldBaseCurrency = baseCurrency;
     final oldTagKeywords = _settingsBoxSafe.get('tagKeywords');
     final oldPaymentMethodLabels = _settingsBoxSafe.get('paymentMethodLabels');
+    final oldFavoriteCategoryIds = _settingsBoxSafe.get('favoriteCategoryIds');
     final oldStatements = _settingsBoxSafe.get(_statementKey);
 
     try {
@@ -1304,6 +1328,9 @@ class DataService {
       if (newTagKeywords != null) await _settingsBoxSafe.put('tagKeywords', newTagKeywords);
       if (newPaymentMethodLabels != null) {
         await _settingsBoxSafe.put('paymentMethodLabels', newPaymentMethodLabels);
+      }
+      if (newFavoriteCategoryIds != null) {
+        await _settingsBoxSafe.put('favoriteCategoryIds', newFavoriteCategoryIds);
       }
     } catch (_) {
       await _transactionsBoxSafe.clear();
@@ -1331,6 +1358,11 @@ class DataService {
         await _settingsBoxSafe.put('paymentMethodLabels', oldPaymentMethodLabels);
       } else {
         await _settingsBoxSafe.delete('paymentMethodLabels');
+      }
+      if (oldFavoriteCategoryIds != null) {
+        await _settingsBoxSafe.put('favoriteCategoryIds', oldFavoriteCategoryIds);
+      } else {
+        await _settingsBoxSafe.delete('favoriteCategoryIds');
       }
       rethrow;
     }
