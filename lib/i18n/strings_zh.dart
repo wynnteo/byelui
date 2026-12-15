@@ -1017,4 +1017,19 @@ class ZhStrings extends AppStrings {
   String billReminderNotification(String type, int days) => '$type 还有$days天到期';
   @override
   String get moreOptions => "更多选项";
+
+  @override
+  String get quickCategories => "快捷分类";
+  @override
+  String get showLess => "收起";
+  @override
+  String get saveAndAddAnother => "保存并继续添加";
+  @override
+  String approxInBaseCurrency(String currency, String amount) => "约 $currency $amount";
+  @override
+  String get descriptionSuggestions => "最近使用的描述";
+  @override
+  String get favouriteCategory => "加入常用分类";
+  @override
+  String get unfavouriteCategory => "从常用分类移除";
 }
