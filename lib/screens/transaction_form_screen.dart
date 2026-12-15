@@ -205,6 +205,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     for (final category in categories) {
       add(category);
     }
+    if (_selectedCategory != null &&
+        !result.any((category) => category.id == _selectedCategory!.id)) {
+      if (result.length >= 6) result.removeLast();
+      add(_selectedCategory);
+    }
     return result;
   }
 
