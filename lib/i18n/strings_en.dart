@@ -1017,4 +1017,19 @@ class EnStrings extends AppStrings {
   String billReminderNotification(String type, int days) => '$type due in $days day${days == 1 ? '' : 's'}';
   @override
   String get moreOptions => "More options";
+
+  @override
+  String get quickCategories => "Quick categories";
+  @override
+  String get showLess => "Show less";
+  @override
+  String get saveAndAddAnother => "Save & add another";
+  @override
+  String approxInBaseCurrency(String currency, String amount) => "Approx. $currency $amount";
+  @override
+  String get descriptionSuggestions => "Recent descriptions";
+  @override
+  String get favouriteCategory => "Add to favourites";
+  @override
+  String get unfavouriteCategory => "Remove from favourites";
 }
