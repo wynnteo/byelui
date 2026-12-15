@@ -195,10 +195,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           result.any((item) => item.id == category.id) || result.length >= 6) return;
       result.add(category);
     }
+    // Keep the quick-category order stable when the user changes selection.
+    // Moving the selected category to the front on every tap caused the chips
+    // to shift positions while the user was trying to choose another category.
     for (final id in _dataService.favoriteCategoryIds) {
       add(byId[id]);
     }
-    add(_selectedCategory);
     for (final category in _recentCategories()) {
       add(category);
     }
