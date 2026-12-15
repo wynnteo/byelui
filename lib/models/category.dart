@@ -159,10 +159,7 @@ class Category extends HiveObject {
       Category(id: 'exp_transport', name: 'Transport', iconName: 'transport', colorValue: AppTheme.transportColor.value, type: TransactionType.expense, isDefault: true),
       Category(id: 'exp_groceries', name: 'Groceries', iconName: 'groceries', colorValue: AppTheme.groceriesColor.value, type: TransactionType.expense, isDefault: true),
       Category(id: 'exp_bills', name: 'Bills', iconName: 'bills', colorValue: AppTheme.billsColor.value, type: TransactionType.expense, isDefault: true),
-      Category(id: 'exp_health', name: 'Health', iconName: 'health', colorValue: AppTheme.healthColor.value, type: TransactionType.expense, isDefault: true),
       Category(id: 'exp_shopping', name: 'Shopping', iconName: 'shopping', colorValue: AppTheme.shoppingColor.value, type: TransactionType.expense, isDefault: true),
-      Category(id: 'exp_entertainment', name: 'Entertainment', iconName: 'entertainment', colorValue: AppTheme.entertainmentColor.value, type: TransactionType.expense, isDefault: true),
-      Category(id: 'exp_education', name: 'Education', iconName: 'education', colorValue: AppTheme.shoppingColor.value, type: TransactionType.expense, isDefault: true),
       Category(id: 'exp_other', name: 'Other', iconName: 'other', colorValue: AppTheme.otherFixed.value, type: TransactionType.expense, isDefault: true),
     ];
   }
