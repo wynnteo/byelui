@@ -116,6 +116,10 @@ E('descriptionHint', 'Description, e.g. Lunch at XYZ', '描述，例如：在某
 E('noteOptional', 'Note (optional)', '备注（可选）')
 E('addTagHint', 'Add a tag, e.g. Shopee, Bubble tea', '添加标签，例如：Shopee、珍珠奶茶')
 E('attachReceiptPhoto', 'Attach receipt photo', '附上收据照片'); E('saveTransaction', 'Save transaction', '保存交易')
+E('quickCategories', 'Quick categories', '快捷分类'); E('showLess', 'Show less', '收起'); E('saveAndAddAnother', 'Save & add another', '保存并继续添加')
+E('approxInBaseCurrency', 'Approx. $currency $amount', '约 $currency $amount', 'String currency, String amount')
+E('descriptionSuggestions', 'Recent descriptions', '最近使用的描述')
+E('favouriteCategory', 'Add to favourites', '加入常用分类'); E('unfavouriteCategory', 'Remove from favourites', '从常用分类移除')
 
 # ---- recurring ----
 E('recurring', 'Recurring', '定期')

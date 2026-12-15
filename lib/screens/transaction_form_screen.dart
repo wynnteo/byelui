@@ -30,6 +30,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   final _descriptionController = TextEditingController();
   final _noteController = TextEditingController();
   final _tagController = TextEditingController();
+  final _amountFocusNode = FocusNode();
 
   TransactionType _type = TransactionType.expense;
   TransactionScope _scope = TransactionScope.personal;
@@ -39,12 +40,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   String? _photoPath;
   bool _saving = false;
   bool _showMoreOptions = false;
+  bool _showAllCategories = false;
   bool _categoryChosen = false;
   bool _paymentChosen = false;
   bool _currencyChosen = false;
   List<String> _tags = [];
   List<String> _suggestedTags = [];
   List<String> _matchingExistingTags = [];
+  List<String> _matchingDescriptions = [];
   bool _isRecurring = false;
   RecurrenceFrequency _recurFrequency = RecurrenceFrequency.monthly;
   PaymentMethod? _paymentMethod;
@@ -63,7 +66,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       final category = _dataService.getCategoryById(t.categoryId);
       if (category == null || category.type != _type) continue;
       result.add(category);
-      if (result.length == 4) break;
+      if (result.length == 6) break;
     }
     return result;
   }
@@ -126,15 +129,93 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     }
     _descriptionController.addListener(_onDescriptionChanged);
     _tagController.addListener(_onTagInputChanged);
+    _amountController.addListener(_onAmountChanged);
+  }
+
+  void _onAmountChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onDescriptionChanged() {
-    final suggestions = _dataService.suggestTags(_descriptionController.text)
+    final description = _descriptionController.text.trim();
+    final suggestions = _dataService.suggestTags(description)
         .where((s) => !_tags.contains(s))
         .toList();
-    if (suggestions.toString() != _suggestedTags.toString()) {
-      setState(() => _suggestedTags = suggestions);
+    final query = description.toLowerCase();
+    final matchingDescriptions = query.length < 2
+        ? <String>[]
+        : _dataService.getTransactions(scope: _scope, type: _type)
+            .map((transaction) => transaction.description.trim())
+            .where((value) => value.isNotEmpty &&
+                value.toLowerCase().startsWith(query) &&
+                value.toLowerCase() != query)
+            .toSet()
+            .take(4)
+            .toList();
+    if (suggestions.toString() != _suggestedTags.toString() ||
+        matchingDescriptions.toString() != _matchingDescriptions.toString()) {
+      setState(() {
+        _suggestedTags = suggestions;
+        _matchingDescriptions = matchingDescriptions;
+      });
     }
+  }
+
+  void _applyDescriptionSuggestion(String description) {
+    Transaction? match;
+    for (final transaction in _dataService.getTransactions(scope: _scope, type: _type)) {
+      if (transaction.description.toLowerCase() == description.toLowerCase()) {
+        match = transaction;
+        break;
+      }
+    }
+    _descriptionController.text = description;
+    _descriptionController.selection = TextSelection.collapsed(offset: description.length);
+    setState(() {
+      _matchingDescriptions = [];
+      if (match != null) {
+        final category = _dataService.getCategoryById(match.categoryId);
+        if (category != null && category.type == _type) {
+          _selectedCategory = category;
+          _categoryChosen = true;
+        }
+        if (_currencies.contains(match.currency)) {
+          _currency = match.currency;
+          _currencyChosen = true;
+        }
+      }
+    });
+  }
+
+  List<Category> _quickCategories(List<Category> categories) {
+    final byId = {for (final category in categories) category.id: category};
+    final result = <Category>[];
+    void add(Category? category) {
+      if (category == null || category.type != _type ||
+          result.any((item) => item.id == category.id) || result.length >= 6) return;
+      result.add(category);
+    }
+    for (final id in _dataService.favoriteCategoryIds) {
+      add(byId[id]);
+    }
+    add(_selectedCategory);
+    for (final category in _recentCategories()) {
+      add(category);
+    }
+    for (final category in categories) {
+      add(category);
+    }
+    if (_selectedCategory != null &&
+        !result.any((category) => category.id == _selectedCategory!.id)) {
+      if (result.length >= 6) result.removeLast();
+      add(_selectedCategory);
+    }
+    return result;
+  }
+
+  Future<void> _toggleFavoriteCategory(Category category) async {
+    await _dataService.toggleFavoriteCategory(category.id);
+    if (mounted) setState(() {});
   }
 
   void _onTagInputChanged() {
@@ -172,6 +253,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     _descriptionController.dispose();
     _noteController.dispose();
     _tagController.dispose();
+    _amountFocusNode.dispose();
     super.dispose();
   }
 
@@ -416,7 +498,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     await _dataService.updateRecurringTransaction(recurring);
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool addAnother = false}) async {
     // Disable concurrent saves before any validation or async database write.
     if (_saving) return;
     final amount = double.tryParse(_amountController.text.trim());
@@ -496,7 +578,31 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         }
       }
       if (_isRecurring) await BillNotificationService.instance.syncSafely();
-      if (mounted) Navigator.pop(context, true);
+      if (addAnother && widget.existing == null && mounted) {
+        _amountController.clear();
+        _descriptionController.clear();
+        _noteController.clear();
+        _tagController.clear();
+        setState(() {
+          _tags = [];
+          _suggestedTags = [];
+          _matchingExistingTags = [];
+          _matchingDescriptions = [];
+          _isRecurring = false;
+          _recurFrequency = RecurrenceFrequency.monthly;
+          _photoPath = null;
+          _date = DateTime.now();
+          _showMoreOptions = false;
+          _showAllCategories = false;
+          _categoryChosen = false;
+          _paymentChosen = false;
+          _currencyChosen = true;
+          _applyRecentDefaults();
+        });
+        FocusScope.of(context).requestFocus(_amountFocusNode);
+      } else if (mounted) {
+        Navigator.pop(context, true);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -534,7 +640,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   @override
   Widget build(BuildContext context) {
     final categories = _dataService.getCategories(type: _type);
-    final recentCategories = _recentCategories();
+    final quickCategories = _quickCategories(categories);
+    final displayedCategories = _showAllCategories ? categories : quickCategories;
 
     return Scaffold(
       backgroundColor: AppTheme.primaryCharcoal,
@@ -598,6 +705,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                             Expanded(
                               child: TextField(
                                 controller: _amountController,
+                                focusNode: _amountFocusNode,
+                                autofocus: widget.existing == null,
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                 style: AppTheme.headingLarge,
                                 decoration: InputDecoration(
@@ -623,7 +732,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 4),
+                      _buildCurrencyPreview(),
+                      const SizedBox(height: 12),
 
                       Text(S.t.whoIsThisFor, style: AppTheme.bodySmall),
                       const SizedBox(height: 8),
@@ -634,97 +745,77 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      if (recentCategories.isNotEmpty) ...[
-                        Row(
-                          children: [
-                            Icon(Icons.history, size: 16, color: AppTheme.accentAmber),
-                            const SizedBox(width: 6),
-                            Text(S.t.recentlyUsed, style: AppTheme.bodySmall),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: recentCategories.map((category) {
-                            final selected = category.id == _selectedCategory?.id;
-                            return ActionChip(
-                              avatar: Icon(category.icon, size: 16, color: category.color),
-                              label: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxWidth: MediaQuery.sizeOf(context).width * 0.40,
-                                ),
-                                child: Text(
-                                  category.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              backgroundColor: selected
-                                  ? category.color.withOpacity(0.18)
-                                  : AppTheme.glassBackground,
-                              side: BorderSide(
-                                color: selected ? category.color : AppTheme.glassBorder,
-                              ),
-                              onPressed: () => setState(() {
-                                _categoryChosen = true;
-                                _selectedCategory = category;
-                              }),
-                            );
-                          }).toList(),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      Text(S.t.category, style: AppTheme.bodySmall),
+                      Text(S.t.quickCategories, style: AppTheme.bodySmall),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          ...categories.map((c) {
-                            final selected = c.id == _selectedCategory?.id;
+                          ...displayedCategories.map((category) {
+                            final selected = category.id == _selectedCategory?.id;
+                            final favourite = _dataService.isFavoriteCategory(category.id);
                             return GestureDetector(
                               onTap: () => setState(() {
-                              _categoryChosen = true;
-                              _selectedCategory = c;
-                            }),
-                              onLongPress: () => _manageCategory(c),
+                                _categoryChosen = true;
+                                _selectedCategory = category;
+                              }),
+                              onLongPress: () => _manageCategory(category),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                                 decoration: BoxDecoration(
-                                  color: selected ? c.color.withOpacity(0.2) : AppTheme.glassBackground,
+                                  color: selected
+                                      ? category.color.withOpacity(0.2)
+                                      : AppTheme.glassBackground,
                                   borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: selected ? c.color : AppTheme.glassBorder),
+                                  border: Border.all(
+                                    color: selected ? category.color : AppTheme.glassBorder,
+                                  ),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(c.icon, size: 16, color: c.color),
+                                    Icon(category.icon, size: 16, color: category.color),
                                     const SizedBox(width: 6),
-                                    Text(c.displayName, style: AppTheme.bodySmall.copyWith(color: AppTheme.textPrimary)),
+                                    Text(
+                                      category.displayName,
+                                      style: AppTheme.bodySmall.copyWith(color: AppTheme.textPrimary),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints.tightFor(width: 20, height: 20),
+                                      tooltip: favourite ? S.t.unfavouriteCategory : S.t.favouriteCategory,
+                                      icon: Icon(
+                                        favourite ? Icons.star : Icons.star_border,
+                                        size: 15,
+                                        color: favourite ? AppTheme.accentAmber : AppTheme.textTertiary,
+                                      ),
+                                      onPressed: () => _toggleFavoriteCategory(category),
+                                    ),
                                   ],
                                 ),
                               ),
                             );
                           }),
-                          GestureDetector(
-                            onTap: _createCategory,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: AppTheme.glassBackground,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: AppTheme.glassBorder, style: BorderStyle.solid),
+                          if (categories.length > quickCategories.length)
+                            ActionChip(
+                              avatar: Icon(
+                                _showAllCategories ? Icons.expand_less : Icons.grid_view,
+                                size: 16,
+                                color: AppTheme.accentAmber,
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.add, size: 16, color: AppTheme.accentAmber),
-                                  const SizedBox(width: 4),
-                                  Text(S.t.newItem, style: AppTheme.bodySmall.copyWith(color: AppTheme.accentAmber)),
-                                ],
-                              ),
+                              label: Text(_showAllCategories ? S.t.showLess : S.t.seeAll),
+                              onPressed: () => setState(() => _showAllCategories = !_showAllCategories),
+                              backgroundColor: AppTheme.glassBackground,
+                              side: BorderSide(color: AppTheme.glassBorder),
                             ),
+                          ActionChip(
+                            avatar: const Icon(Icons.add, size: 16, color: AppTheme.accentAmber),
+                            label: Text(S.t.newItem),
+                            onPressed: _createCategory,
+                            backgroundColor: AppTheme.glassBackground,
+                            side: BorderSide(color: AppTheme.glassBorder),
                           ),
                         ],
                       ),
@@ -737,6 +828,21 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         style: AppTheme.bodyLarge,
                         decoration: AppTheme.glassInputDecoration(hintText: S.t.descriptionHint),
                       ),
+                      if (_matchingDescriptions.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(S.t.descriptionSuggestions, style: AppTheme.caption),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: _matchingDescriptions.map((description) => ActionChip(
+                            label: Text(description),
+                            onPressed: () => _applyDescriptionSuggestion(description),
+                            backgroundColor: AppTheme.glassBackground,
+                            side: BorderSide(color: AppTheme.glassBorder),
+                          )).toList(),
+                        ),
+                      ],
                       const SizedBox(height: 12),
 
                       InkWell(
@@ -1016,30 +1122,74 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(16),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: AppTheme.buttonGradient,
-                      borderRadius: BorderRadius.circular(16),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.buttonGradient,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: ElevatedButton(
+                          style: AppTheme.primaryButtonStyle,
+                          onPressed: _saving ? null : _save,
+                          child: _saving
+                              ? SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.onStamp),
+                                )
+                              : Text(S.t.saveTransaction),
+                        ),
+                      ),
                     ),
-                    child: ElevatedButton(
-                      style: AppTheme.primaryButtonStyle,
-                      onPressed: _saving ? null : _save,
-                      child: _saving
-                          ? SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.onStamp),
-                            )
-                          : Text(S.t.saveTransaction),
-                    ),
-                  ),
+                    if (widget.existing == null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 3,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.accentAmber,
+                            side: BorderSide(color: AppTheme.accentAmber.withOpacity(0.7)),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          ),
+                          onPressed: _saving ? null : () => _save(addAnother: true),
+                          icon: const Icon(Icons.add, size: 18),
+                          label: Text(
+                            S.t.saveAndAddAnother,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.bodySmall,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCurrencyPreview() {
+    final amount = double.tryParse(_amountController.text.trim());
+    if (amount == null || !amount.isFinite || amount <= 0 || _currency == _dataService.baseCurrency) {
+      return const SizedBox.shrink();
+    }
+    final converted = _dataService.convertToBase(amount, _currency);
+    return Padding(
+      padding: const EdgeInsets.only(left: 12),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          S.t.approxInBaseCurrency(_dataService.baseCurrency, converted.toStringAsFixed(2)),
+          style: AppTheme.caption.copyWith(color: AppTheme.textSecondary),
         ),
       ),
     );
